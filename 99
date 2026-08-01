@@ -1,0 +1,359 @@
+-- โหลด Rayfield Library
+local Rayfield = loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+
+-- สร้าง Window
+local Window = Rayfield:CreateWindow({
+   Name = "99 คืนในป่า | เมนูช่วยเหลือ",
+   LoadingTitle = "กำลังโหลดสคริปต์...",
+   LoadingSubtitle = "โดย AI Assistant",
+   ConfigurationSaving = { Enabled = false },
+   Discord = { Enabled = false },
+   KeySystem = false
+})
+
+-- สร้าง เมนูหลัก (Tabs)
+local MainTab = Window:CreateTab("สูตรหลัก", 4483362458)
+local MovementTab = Window:CreateTab("การเคลื่อนที่", 4483362458)
+local FarmTab = Window:CreateTab("ฟาร์มออโต้ & วาป", 4483362458)
+local PlayerTab = Window:CreateTab("ผู้เล่น & การมองเห็น", 4483362458)
+
+-- ตัวแปรตั้งค่า
+local godMode = false
+local noCold = false
+local autoRescue = false
+local speedEnabled = false
+local walkSpeed = 16
+local jumpEnabled = false
+local jumpPower = 50
+local flying = false
+local flySpeed = 50
+local autoChop = false
+local chopRange = 30
+local fullbright = false
+
+local Players = game:GetService("Players")
+local LocalPlayer = Players.LocalPlayer
+local Lighting = game:GetService("Lighting")
+
+-- ==========================================
+-- 1. เมนูหลัก (Main Hacks)
+-- ==========================================
+
+MainTab:CreateToggle({
+   Name = "ระบบอมตะ (ไม่โดนดาเมจ / เลือดไม่ลด)",
+   CurrentValue = false,
+   Flag = "GodmodeToggle",
+   Callback = function(Value)
+      godMode = Value
+      if godMode then
+         task.spawn(function()
+            while godMode do
+               pcall(function()
+                  local char = LocalPlayer.Character
+                  if char and char:FindFirstChild("Humanoid") then
+                     char.Humanoid.Health = char.Humanoid.MaxHealth
+                  end
+               end)
+               task.wait(0.1)
+            end
+         end)
+      end
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "ระบบกันหนาว (อุณหภูมิร่างกายไม่ลด)",
+   CurrentValue = false,
+   Flag = "NoColdToggle",
+   Callback = function(Value)
+      noCold = Value
+      if noCold then
+         task.spawn(function()
+            while noCold do
+               pcall(function()
+                  local char = LocalPlayer.Character
+                  if char then
+                     for _, v in pairs(char:GetDescendants()) do
+                        if v:IsA("NumberValue") or v:IsA("IntValue") then
+                           local name = v.Name:lower()
+                           if name:find("temp") or name:find("cold") or name:find("warm") then
+                              v.Value = 100
+                           end
+                        end
+                     end
+                  end
+               end)
+               task.wait(0.5)
+            end
+         end)
+      end
+   end,
+})
+
+MainTab:CreateToggle({
+   Name = "ช่วยเด็กอัตโนมัติ (พาเด็กกลับค่าย)",
+   CurrentValue = false,
+   Flag = "AutoRescueToggle",
+   Callback = function(Value)
+      autoRescue = Value
+      if autoRescue then
+         task.spawn(function()
+            while autoRescue do
+               pcall(function()
+                  for _, obj in pairs(workspace:GetDescendants()) do
+                     if not autoRescue then break end
+                     local name = obj.Name:lower()
+                     if name:find("kid") or name:find("child") or name:find("npc") or name:find("survivor") then
+                        local prompt = obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+                        if prompt then
+                           fireproximityprompt(prompt)
+                        end
+                     end
+                  end
+               end)
+               task.wait(0.5)
+            end
+         end)
+      end
+   end,
+})
+
+-- ==========================================
+-- 2. เมนูการเคลื่อนที่ (Movement)
+-- ==========================================
+
+MovementTab:CreateToggle({
+   Name = "เปิดใช้งานวิ่งเร็ว",
+   CurrentValue = false,
+   Flag = "SpeedToggle",
+   Callback = function(Value)
+      speedEnabled = Value
+      local char = LocalPlayer.Character
+      if char and char:FindFirstChild("Humanoid") then
+         if speedEnabled then
+            char.Humanoid.WalkSpeed = walkSpeed
+         else
+            char.Humanoid.WalkSpeed = 16
+         end
+      end
+   end,
+})
+
+MovementTab:CreateSlider({
+   Name = "ระดับความเร็วการวิ่ง",
+   Range = {16, 250},
+   Increment = 2,
+   Suffix = " ความเร็ว",
+   CurrentValue = 16,
+   Flag = "SpeedSlider",
+   Callback = function(Value)
+      walkSpeed = Value
+      local char = LocalPlayer.Character
+      if speedEnabled and char and char:FindFirstChild("Humanoid") then
+         char.Humanoid.WalkSpeed = walkSpeed
+      end
+   end,
+})
+
+MovementTab:CreateToggle({
+   Name = "เปิดใช้งานกระโดดสูง",
+   CurrentValue = false,
+   Flag = "JumpToggle",
+   Callback = function(Value)
+      jumpEnabled = Value
+      local char = LocalPlayer.Character
+      if char and char:FindFirstChild("Humanoid") then
+         char.Humanoid.UseJumpPower = true
+         if jumpEnabled then
+            char.Humanoid.JumpPower = jumpPower
+         else
+            char.Humanoid.JumpPower = 50
+         end
+      end
+   end,
+})
+
+MovementTab:CreateSlider({
+   Name = "ระดับแรงกระโดด",
+   Range = {50, 350},
+   Increment = 5,
+   Suffix = " แรงกระโดด",
+   CurrentValue = 50,
+   Flag = "JumpSlider",
+   Callback = function(Value)
+      jumpPower = Value
+      local char = LocalPlayer.Character
+      if jumpEnabled and char and char:FindFirstChild("Humanoid") then
+         char.Humanoid.UseJumpPower = true
+         char.Humanoid.JumpPower = jumpPower
+      end
+   end,
+})
+
+MovementTab:CreateToggle({
+   Name = "เปิดใช้งานระบบบิน",
+   CurrentValue = false,
+   Flag = "FlyToggle",
+   Callback = function(Value)
+      flying = Value
+      local char = LocalPlayer.Character
+      if not char or not char:FindFirstChild("HumanoidRootPart") then return end
+      local hrp = char.HumanoidRootPart
+      
+      if flying then
+         local bv = Instance.new("BodyVelocity")
+         bv.Name = "FlyVelocity"
+         bv.MaxForce = Vector3.new(1e9, 1e9, 1e9)
+         bv.Velocity = Vector3.new(0, 0, 0)
+         bv.Parent = hrp
+         
+         local bg = Instance.new("BodyGyro")
+         bg.Name = "FlyGyro"
+         bg.MaxTorque = Vector3.new(1e9, 1e9, 1e9)
+         bg.CFrame = hrp.CFrame
+         bg.Parent = hrp
+         
+         task.spawn(function()
+            local camera = workspace.CurrentCamera
+            while flying do
+               pcall(function()
+                  local moveDir = char.Humanoid.MoveDirection
+                  bg.CFrame = camera.CFrame
+                  if moveDir.Magnitude > 0 then
+                     bv.Velocity = camera.CFrame.LookVector * flySpeed
+                  else
+                     bv.Velocity = Vector3.new(0, 0, 0)
+                  end
+               end)
+               task.wait()
+            end
+            bv:Destroy()
+            bg:Destroy()
+         end)
+      else
+         if hrp:FindFirstChild("FlyVelocity") then hrp.FlyVelocity:Destroy() end
+         if hrp:FindFirstChild("FlyGyro") then hrp.FlyGyro:Destroy() end
+      end
+   end,
+})
+
+MovementTab:CreateSlider({
+   Name = "ระดับความเร็วการบิน",
+   Range = {10, 200},
+   Increment = 5,
+   Suffix = " ความเร็ว",
+   CurrentValue = 50,
+   Flag = "FlySpeedSlider",
+   Callback = function(Value)
+      flySpeed = Value
+   end,
+})
+
+-- ==========================================
+-- 3. เมนูฟาร์มออโต้ & วาป (Auto Farm & TP)
+-- ==========================================
+
+FarmTab:CreateButton({
+   Name = "ดึงไอเทมรอบตัวเข้ามาหาทันที",
+   Callback = function()
+      pcall(function()
+         local char = LocalPlayer.Character
+         if char and char:FindFirstChild("HumanoidRootPart") then
+            local hrp = char.HumanoidRootPart
+            for _, item in pairs(workspace:GetChildren()) do
+               local prompt = item:FindFirstChildWhichIsA("ProximityPrompt", true)
+               local part = item:IsA("BasePart") and item or item:FindFirstChildWhichIsA("BasePart")
+               
+               if part and not item:FindFirstChildWhichIsA("Humanoid") then
+                  part.CFrame = hrp.CFrame + hrp.CFrame.LookVector * 3
+                  if prompt then
+                     fireproximityprompt(prompt)
+                  end
+               end
+            end
+         end
+      end)
+   end,
+})
+
+FarmTab:CreateToggle({
+   Name = "ตัดไม้อัตโนมัติ",
+   CurrentValue = false,
+   Flag = "AutoChopToggle",
+   Callback = function(Value)
+      autoChop = Value
+      if autoChop then
+         task.spawn(function()
+            while autoChop do
+               pcall(function()
+                  local char = LocalPlayer.Character
+                  if char and char:FindFirstChild("HumanoidRootPart") then
+                     local hrp = char.HumanoidRootPart
+                     local tool = char:FindFirstChildOfClass("Tool")
+                     
+                     if not tool then
+                        for _, item in pairs(LocalPlayer.Backpack:GetChildren()) do
+                           if item:IsA("Tool") then
+                              item.Parent = char
+                              tool = item
+                              break
+                           end
+                        end
+                     end
+
+                     for _, obj in pairs(workspace:GetDescendants()) do
+                        if not autoChop then break end
+                        if obj:IsA("Model") or obj:IsA("BasePart") then
+                           local name = obj.Name:lower()
+                           if name:find("tree") or name:find("wood") or name:find("log") then
+                              local targetPart = obj:IsA("Model") and (obj.PrimaryPart or obj:FindFirstChildWhichIsA("BasePart")) or obj
+                              if targetPart and (targetPart.Position - hrp.Position).Magnitude <= chopRange then
+                                 if tool then tool:Activate() end
+                              end
+                           end
+                        end
+                     end
+                  end
+               end)
+               task.wait(0.2)
+            end
+         end)
+      end
+   end,
+})
+
+FarmTab:CreateSlider({
+   Name = "ระยะตรวจจับในการตัดไม้",
+   Range = {10, 100},
+   Increment = 5,
+   Suffix = " บล็อก",
+   CurrentValue = 30,
+   Flag = "ChopRangeSlider",
+   Callback = function(Value)
+      chopRange = Value
+   end,
+})
+
+-- ==========================================
+-- 4. เมนูผู้เล่น & การมองเห็น (Player & Vision)
+-- ==========================================
+
+PlayerTab:CreateToggle({
+   Name = "สว่างชัดเจนตอนกลางคืน (Fullbright)",
+   CurrentValue = false,
+   Flag = "FullbrightToggle",
+   Callback = function(Value)
+      fullbright = Value
+      if fullbright then
+         Lighting.Brightness = 2
+         Lighting.ClockTime = 14
+         Lighting.GlobalShadows = false
+         Lighting.OutdoorAmbient = Color3.fromRGB(128, 128, 128)
+      else
+         Lighting.Brightness = 1
+         Lighting.ClockTime = 12
+         Lighting.GlobalShadows = true
+         Lighting.OutdoorAmbient = Color3.fromRGB(127, 127, 127)
+      end
+   end,
+})
